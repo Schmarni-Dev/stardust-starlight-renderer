@@ -13,8 +13,8 @@ layout(set = 1, binding = 0) uniform sampler cdf_sampler;
 layout(set = 1, binding = 1) uniform texture3D cdf;
 // TODO: should these be per view?
 layout(scalar, set = 1, binding = 2) writeonly buffer _histogram {
-    // hope this is an f32
-    float data[];
+    // TODO: does this need to be upgraded to a u64?
+    uint32_t data[];
 } histogram;
 
 float optical_depth(float alpha) {
@@ -25,6 +25,8 @@ float bin_depth(vec4 frag_pos) {
     return frag_pos.z;
 }
 
+const float WBOIT_WEIGHT_MULTIPLIER = pow(2, 16);
+
 /// builds the next frames histogram and returns the value to be added to the wboit accum buffer
 void wboit(vec4 frag_pos, vec4 color, out vec4 accum, out float revealage) {
     ivec3 size = textureSize(sampler3D(cdf, cdf_sampler), 0);
@@ -33,10 +35,10 @@ void wboit(vec4 frag_pos, vec4 color, out vec4 accum, out float revealage) {
 
     uint32_t bin_index = min(uint32_t(bin_depth * float(size.z)), uint32_t(size.z) - 1u);
     vec2 normalized_frag_pos = frag_pos.xy / vec2(pc.resolution);
-    uvec2 xy = min(uvec2(normalized_frag_pos * vec2(size.xy)), uvec2(size.xy) - 1u); 
-	// TODO: maybe average across multiple bins?
+    uvec2 xy = min(uvec2(normalized_frag_pos * vec2(size.xy)), uvec2(size.xy) - 1u);
+    // TODO: maybe average across multiple bins?
     uint index = (xy.x * size.y + xy.y) * size.z + bin_index;
-    atomicAdd(histogram.data[nonuniformEXT(index)], optical_depth);
+    atomicAdd(histogram.data[index], uint32_t(optical_depth * WBOIT_WEIGHT_MULTIPLIER));
 
     float cdf_value = texture(sampler3D(cdf, cdf_sampler), vec3(frag_pos.xy, bin_depth)).r;
     // TODO: make sure this weight is correct

@@ -157,6 +157,8 @@ impl Context {
             ..Default::default()
         } | additional_device_exts;
         let required_device_features = DeviceFeatures {
+            // i think this is mainly enabled to make the lives of runtimes like monado
+            // easier? i don't think its used internally
             timeline_semaphore: true,
             multi_draw_indirect: true,
             draw_indirect_count: true,
@@ -183,7 +185,6 @@ impl Context {
             shader_int64: true,
             shader_int8: true,
             shader_draw_parameters: true,
-            shader_buffer_float32_atomic_add: true,
             storage_buffer8_bit_access: true,
             fragment_stores_and_atomics: true,
             independent_blend: true,

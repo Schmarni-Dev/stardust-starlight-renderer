@@ -9,12 +9,14 @@
 #extension GL_GOOGLE_include_directive : enable
 
 layout(scalar, set = 0, binding = 0) readonly buffer _histogram {
-    // hope this is an f32
-    float data[];
+    // TODO: does this need to be upgraded to a u64?
+    uint32_t data[];
 } histogram;
 layout(set = 0, binding = 1, r32f) uniform writeonly image3D cdf;
 
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+const float WBOIT_WEIGHT_MULTIPLIER = pow(2, 16);
 
 void main() {
     ivec3 size = imageSize(cdf);
@@ -25,15 +27,13 @@ void main() {
     // TODO: figure out if we want to run this backwards
     for (int bin = 0; bin < size.z; ++bin) {
         uint index = (xy.x * size.y + xy.y) * size.z + bin;
-        // TODO: does this need "nonuniformEXT"?
-        total += histogram.data[index];
+        total += float(histogram.data[index]) / WBOIT_WEIGHT_MULTIPLIER;
         imageStore(cdf, ivec3(xy, bin), vec4(total, 0.0, 0.0, 0.0));
     }
     // float v = 0.0;
     // // TODO: figure out if we want to run this backwards
     // for (int bin = 0; bin < size.z; ++bin) {
     //     uint index = (xy.x * size.y + xy.y) * size.z + bin;
-    //     // TODO: does this need "nonuniformEXT"?
     //     v += histogram.data[index];
     //     imageStore(cdf, ivec3(xy, bin), vec4(v / total, 0.0, 0.0, 0.0));
     // }

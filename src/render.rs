@@ -50,7 +50,7 @@ pub struct RenderContext {
 }
 pub struct WboitContext {
     /// histogram data populated in the wboit accum step
-    pub histogram: Subbuffer<[f32]>,
+    pub histogram: Subbuffer<[u32]>,
     pub cdf_sampler: Arc<Sampler>,
     /// 3D image sampled in the wboit accum step
     /// updated at the end of the render
@@ -202,7 +202,7 @@ impl RenderInstance {
                 ctx.alloc.clone(),
                 ImageCreateInfo {
                     image_type: ImageType::Dim3d,
-                    format: Format::R32_SFLOAT,
+                    format: Format::R16_SFLOAT,
                     extent: [res.x, res.y, wboit_depth_bins],
                     // array_layers: views_buffer.len() as u32,
                     samples,
