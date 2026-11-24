@@ -1,5 +1,13 @@
 use ash::vk;
-use vulkano::{VulkanObject, command_buffer::RecordingCommandBuffer, device::DeviceOwned};
+use vulkano::{
+    VulkanObject, command_buffer::RecordingCommandBuffer, device::DeviceOwned, pipeline::graphics::color_blend::{ColorBlendAttachmentState, ColorComponents},
+};
+
+pub const DISABLED_COLOR_ATTACHMENT: ColorBlendAttachmentState = ColorBlendAttachmentState {
+    blend: None,
+    color_write_mask: ColorComponents::empty(),
+    color_write_enable: false,
+};
 
 pub trait RecordingCommandBufferExt {
     /// color_indecies maps the begin_rendering attachments to indecies used in the shader, use

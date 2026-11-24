@@ -32,7 +32,11 @@ use vulkano::{
     },
 };
 
-use crate::{Context, render::{RenderContext, ViewData}};
+use crate::{
+    Context,
+    render::{RenderContext, ViewData},
+    vulkano_exts::DISABLED_COLOR_ATTACHMENT,
+};
 #[derive(Debug, BufferContents, Vertex, Clone, Copy)]
 #[repr(C)]
 struct SimpleVertex {
@@ -137,18 +141,12 @@ impl FullscreenResolve {
                     color_blend_state: Some(ColorBlendState {
                         flags: ColorBlendStateFlags::empty(),
                         attachments: vec![
-                            ColorBlendAttachmentState::default(),
-                            ColorBlendAttachmentState::default(),
-                            ColorBlendAttachmentState::default(),
+                            DISABLED_COLOR_ATTACHMENT,
+                            DISABLED_COLOR_ATTACHMENT,
+                            DISABLED_COLOR_ATTACHMENT,
                             ColorBlendAttachmentState {
-                                blend: Some(AttachmentBlend {
-                                    src_color_blend_factor: BlendFactor::SrcColor,
-                                    dst_color_blend_factor: BlendFactor::Zero,
-                                    color_blend_op: BlendOp::Add,
-                                    src_alpha_blend_factor: BlendFactor::SrcColor,
-                                    dst_alpha_blend_factor: BlendFactor::Zero,
-                                    alpha_blend_op: BlendOp::Add,
-                                }),
+                                // this is opaque and doesn't need any blending
+                                blend: None,
                                 color_write_mask: ColorComponents::all(),
                                 color_write_enable: true,
                             },

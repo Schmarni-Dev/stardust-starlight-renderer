@@ -3,17 +3,9 @@ use std::sync::Arc;
 use glam::{Mat4, UVec2, UVec3};
 use tokio::runtime::RuntimeFlavor;
 use vulkano::{
-    DeviceAddress,
-    buffer::{Buffer, BufferContents, BufferCreateInfo, BufferUsage, Subbuffer},
-    command_buffer::{
+    DeviceAddress, buffer::{Buffer, BufferContents, BufferCreateInfo, BufferUsage, Subbuffer}, command_buffer::{
         RecordingCommandBuffer, RenderingAttachmentInfo, RenderingInfo, SubpassContents,
-    },
-    format::{ClearValue, Format},
-    image::{Image, ImageCreateInfo, ImageLayout, ImageType, ImageUsage, SampleCount},
-    memory::allocator::{AllocationCreateInfo, MemoryTypeFilter},
-    pipeline::graphics::viewport::{Scissor, Viewport},
-    render_pass::AttachmentLoadOp,
-    sync::{AccessFlags, DependencyFlags, DependencyInfo, ImageMemoryBarrier, PipelineStages},
+    }, format::{ClearValue, Format}, image::{Image, ImageCreateInfo, ImageLayout, ImageType, ImageUsage, SampleCount}, memory::allocator::{AllocationCreateInfo, MemoryTypeFilter}, pipeline::graphics::viewport::{Scissor, Viewport}, render_pass::{AttachmentLoadOp, AttachmentStoreOp}, sync::{AccessFlags, DependencyFlags, DependencyInfo, ImageMemoryBarrier, PipelineStages},
 };
 
 use crate::{
@@ -295,6 +287,8 @@ impl RenderInstance {
                             ..RenderingAttachmentInfo::image_view(wboit_revealage.image_view())
                         }),
                         Some(RenderingAttachmentInfo {
+                            load_op: AttachmentLoadOp::DontCare,
+                            store_op: AttachmentStoreOp::Store,
                             image_layout: ImageLayout::ColorAttachmentOptimal,
                             ..RenderingAttachmentInfo::image_view(color_target.image_view().clone())
                         }),
