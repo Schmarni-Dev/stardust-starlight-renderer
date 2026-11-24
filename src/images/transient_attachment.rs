@@ -95,7 +95,8 @@ impl TransientAttachment {
         dst_access: AccessFlags,
     ) -> ImageMemoryBarrier {
         ImageMemoryBarrier {
-            src_stages: PipelineStages::TOP_OF_PIPE,
+            // TODO: is this even correct?
+            src_stages: dst_stages,
             src_access: AccessFlags::empty(),
             dst_stages,
             dst_access,

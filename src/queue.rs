@@ -223,7 +223,9 @@ impl StarlightQueue {
                 }))
                 .map(|v| v.handle())
                 .collect::<Vec<_>>();
-            let stages = vec![vk::PipelineStageFlags::TOP_OF_PIPE; wait_semaphores.len()];
+            // TODO: actually forward the access intent somehow to more properly set this
+            // TODO: this is probably pretty bad (so bad that it gets a second TODO comment even)
+            let stages = vec![vk::PipelineStageFlags::ALL_COMMANDS; wait_semaphores.len()];
 
             unsafe {
                 ash_dev

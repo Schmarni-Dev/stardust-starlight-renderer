@@ -155,10 +155,19 @@ impl<T: ?Sized + BufferContents> StarlightSubBufferWriteOp<T> {
         self,
         callback: impl for<'a> FnOnce(BufferWriteGuard<'a, T>),
     ) -> Result<(), HostAccessError> {
-        self.timeline.wait_async(self.acquire);
+        // TODO: remove this unwrap/expect
+        self.timeline
+            .wait_async(self.acquire)
+            .expect("failed to wait for buffer write")
+            .await;
         let v = self.buf.write()?;
         callback(v);
-        unsafe { self.timeline.signal(self.release) };
+        // TODO: remove this unwrap/expect
+        unsafe {
+            self.timeline
+                .signal(self.release)
+                .expect("failed to signal after buffer write")
+        };
         Ok(())
     }
 }

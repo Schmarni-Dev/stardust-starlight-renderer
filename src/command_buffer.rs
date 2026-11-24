@@ -136,24 +136,19 @@ impl StarlightCommandBuffer {
         first_binding: u32,
         vertex_buffers: &[Arc<dyn BufferReadOp<T>>],
     ) -> Result<&mut Self, Box<ValidationError>> {
-        self.used_reads
-            .extend(vertex_buffers.iter().map(|v| v.clone() as _));
         let buffers = vertex_buffers
             .iter()
             .map(|v| v.bytes().clone())
             .collect::<Vec<_>>();
         unsafe { self.inner().bind_vertex_buffers(first_binding, &buffers)? };
+        self.used_reads
+            .extend(vertex_buffers.iter().map(|v| v.clone() as _));
         Ok(self)
     }
     pub fn bind_index_buffer(
         &mut self,
         index_buffer: &StarlightIndexBuffer,
     ) -> Result<&mut Self, Box<ValidationError>> {
-        self.used_reads.push(match index_buffer.clone() {
-            StarlightIndexBuffer::U8(v) => v as _,
-            StarlightIndexBuffer::U16(v) => v as _,
-            StarlightIndexBuffer::U32(v) => v as _,
-        });
         unsafe {
             self.inner().bind_index_buffer(&match index_buffer {
                 StarlightIndexBuffer::U8(v) => IndexBuffer::U8(v.inner().clone()),
@@ -161,6 +156,11 @@ impl StarlightCommandBuffer {
                 StarlightIndexBuffer::U32(v) => IndexBuffer::U32(v.inner().clone()),
             })?
         };
+        self.used_reads.push(match index_buffer.clone() {
+            StarlightIndexBuffer::U8(v) => v as _,
+            StarlightIndexBuffer::U16(v) => v as _,
+            StarlightIndexBuffer::U32(v) => v as _,
+        });
         Ok(self)
     }
     pub unsafe fn draw_indexed_indirect(
@@ -173,6 +173,7 @@ impl StarlightCommandBuffer {
             self.inner()
                 .draw_indexed_indirect(indirect_buffer.inner(), draw_count, stride)?;
         }
+        self.used_reads.push(indirect_buffer.clone());
         Ok(self)
     }
 }

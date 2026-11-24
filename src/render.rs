@@ -3,9 +3,15 @@ use std::sync::Arc;
 use glam::{Mat4, UVec2, UVec3};
 use tokio::runtime::RuntimeFlavor;
 use vulkano::{
-    DeviceAddress, buffer::{Buffer, BufferContents, BufferCreateInfo, BufferUsage, Subbuffer}, command_buffer::{
-        RecordingCommandBuffer, RenderingAttachmentInfo, RenderingInfo, SubpassContents,
-    }, format::{ClearValue, Format}, image::{Image, ImageCreateInfo, ImageLayout, ImageType, ImageUsage, SampleCount}, memory::allocator::{AllocationCreateInfo, MemoryTypeFilter}, pipeline::graphics::viewport::{Scissor, Viewport}, render_pass::{AttachmentLoadOp, AttachmentStoreOp}, sync::{AccessFlags, DependencyFlags, DependencyInfo, ImageMemoryBarrier, PipelineStages},
+    DeviceAddress,
+    buffer::{Buffer, BufferContents, BufferCreateInfo, BufferUsage, Subbuffer},
+    command_buffer::{RenderingAttachmentInfo, RenderingInfo, SubpassContents},
+    format::{ClearValue, Format},
+    image::{Image, ImageCreateInfo, ImageLayout, ImageType, ImageUsage, SampleCount},
+    memory::allocator::{AllocationCreateInfo, MemoryTypeFilter},
+    pipeline::graphics::viewport::{Scissor, Viewport},
+    render_pass::{AttachmentLoadOp, AttachmentStoreOp},
+    sync::{AccessFlags, DependencyFlags, DependencyInfo, ImageMemoryBarrier, PipelineStages},
 };
 
 use crate::{
@@ -251,7 +257,7 @@ impl RenderInstance {
                             AccessFlags::DEPTH_STENCIL_ATTACHMENT_WRITE,
                         ),
                         ImageMemoryBarrier {
-                            src_stages: PipelineStages::empty(),
+                            src_stages: PipelineStages::COLOR_ATTACHMENT_OUTPUT,
                             src_access: AccessFlags::empty(),
                             dst_stages: PipelineStages::COLOR_ATTACHMENT_OUTPUT,
                             dst_access: AccessFlags::COLOR_ATTACHMENT_WRITE,

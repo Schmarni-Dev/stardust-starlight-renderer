@@ -42,6 +42,8 @@ impl PbrData {
 
 #[derive(Debug)]
 pub struct PbrMaterial {
+    // TODO: this can probably be replaced with an unsafe cell by only accessing it while being able
+    // to access the handle (holding a waited on read or write op)
     data: RwLock<PbrData>,
     handle: ResourceHandle<PbrBufferData>,
 }
@@ -59,11 +61,14 @@ impl MaterialHandle for PbrMaterial {
         }
     }
 
-    fn get_read_ops(&self) -> impl IntoIterator<Item = Arc<dyn ReadOp>> {
+    async fn get_read_ops(&self) -> impl IntoIterator<Item = Arc<dyn ReadOp>> {
         // TODO: figure out how to make this lockless
-        // TODO: make this work for both runtime flavors? maybe?
-        let v = tokio::task::block_in_place(|| self.data.blocking_read());
-        v.color_image.clone().map(|v| v as _)
+        let v = self.data.read().await;
+        v.color_image
+            .clone()
+            .map(|v| v as _)
+            .into_iter()
+            .chain([self.handle.new_read_op() as _])
     }
 }
 impl PbrMaterial {

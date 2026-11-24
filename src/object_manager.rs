@@ -188,8 +188,10 @@ impl<Material: MaterialHandle> RenderInvocationData<Material> {
         })
     }
     pub async fn bind_buffers(&self, cmds: &mut StarlightCommandBuffer) {
-        cmds.used_reads
-            .extend(self.objects.iter().flat_map(|v| v.material.get_read_ops()));
+        for v in self.objects.iter() {
+            let ops = v.material.get_read_ops().await;
+            cmds.used_reads.extend(ops);
+        }
 
         // TODO: make sure that this vertex buffer isn't dropped until the gpu work is done,
         // this could happen if the vertex buffer has to grow
@@ -214,7 +216,6 @@ impl<Material: MaterialHandle> RenderInvocationData<Material> {
     }
     pub fn draw(&self, cmds: &mut StarlightCommandBuffer) {
         unsafe {
-            // TODO: make sure the buffer lives until the gpu work finishes
             cmds.draw_indexed_indirect(
                 &(self.indirect_buf.new_read_op() as _),
                 self.indirect_obj_count,
