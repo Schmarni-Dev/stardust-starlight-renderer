@@ -165,7 +165,7 @@ impl<Material: MaterialHandle> RenderInvocationData<Material> {
             }
             indirect_writer[i] = DrawIndexedIndirectCommand {
                 index_count: index_len,
-                instance_count: dbg!(objs.len() as u32),
+                instance_count: objs.len() as u32,
                 first_index,
                 vertex_offset: first_vertex,
                 first_instance: first_instance as u32,

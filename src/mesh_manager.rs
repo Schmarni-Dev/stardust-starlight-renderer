@@ -66,7 +66,7 @@ struct Allocs {
 pub struct Mesh {
     pub(crate) manager: Arc<MeshManager>,
     pub(crate) vertex_alloc: Allocation,
-    pub(crate) vertex_len: u32,
+    pub(crate) _vertex_len: u32,
     pub(crate) index_alloc: Allocation,
     pub(crate) index_len: u32,
 }
@@ -131,7 +131,7 @@ impl MeshManager {
         let vertex_alloc = allocs.vertex.allocate(indecies.len() as u32).unwrap();
         // TODO: reuse this for both buffers
         while let vertex_len = self.vertex_len.load(Ordering::Relaxed)
-            && vertex_alloc.offset as u64 + indecies.len() as u64 > vertex_len
+            && vertex_alloc.offset as u64 + vertex_buffer.len() as u64 > vertex_len
         {
             let vertex_buf = match Buffer::new_slice(
                 ctx.alloc.clone(),
@@ -244,7 +244,7 @@ impl MeshManager {
         Ok(Arc::new(Mesh {
             manager: self.clone(),
             vertex_alloc,
-            vertex_len: vertex_buffer.len() as u32,
+            _vertex_len: vertex_buffer.len() as u32,
             index_alloc,
             index_len: indecies.len() as u32,
         }))

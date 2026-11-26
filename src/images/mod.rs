@@ -41,12 +41,12 @@ pub struct ImageRefData {
     flags: u8,
 }
 impl ImageRefData {
-    /// if true SRGB data is deliverd to the shader and has to be manually be converted to linear
-    pub const SOFTWARE_SRGB: u8 = 1 << 0;
     /// if set requires unpremultiplying into a float before applying a manual transfer function
     /// and remultiplying after applying the transfer function (premultiplication being applied
     /// directly to the SRGB value instead of in linear space)
-    pub const ALPHA_UNMULTIPLICATION: u8 = 1 << 1;
+    pub const ALPHA_UNMULTIPLICATION: u8 = 1 << 0;
+    /// if true SRGB data is deliverd to the shader and has to be manually be converted to linear
+    pub const SOFTWARE_SRGB: u8 = 1 << 1;
     /// if set the image uses straight alpha
     pub const ALPHA_MULTIPLICATION: u8 = 1 << 2;
 }
@@ -206,38 +206,34 @@ impl ImageManager {
         if info.requires_multiplication {
             flags |= ImageRefData::ALPHA_MULTIPLICATION;
         }
-        let alloc = self
+        let ref_data = self
             .refs
             .alloc(
                 ctx,
                 ImageRefData {
                     image_index: 0,
-                    sampler_index: 0,
+                    sampler_index: sampler.alloc.offset,
                     flags,
                 },
             )
             .await
             .unwrap();
-        alloc
+        ref_data
             .new_wite_op()
-            .write(|mut v| v.image_index = alloc.alloc_index())
+            .write(|mut v| v.image_index = ref_data.alloc_index())
             .await
             .unwrap();
         self.descriptor_set
             .update(
                 [WriteDescriptorSet::image_view_array(
                     1,
-                    alloc.alloc_index(),
+                    ref_data.alloc_index(),
                     [image_view],
                 )],
                 [],
             )
             .unwrap();
-        ImageRef {
-            ref_data: alloc,
-            sampler,
-        }
-        .into()
+        ImageRef { ref_data, _sampler: sampler }.into()
     }
     // TODO: make sure that the descriptor set is not destroyed before the gpu finishes
     pub fn bind(
@@ -260,7 +256,7 @@ impl ImageManager {
 }
 #[derive(Debug)]
 pub struct ImageRef {
-    sampler: Arc<SamplerRef>,
+    _sampler: Arc<SamplerRef>,
     ref_data: ResourceHandle<ImageRefData>,
 }
 impl ImageRef {
