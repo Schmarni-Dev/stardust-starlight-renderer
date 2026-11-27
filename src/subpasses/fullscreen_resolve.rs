@@ -34,7 +34,9 @@ use vulkano::{
 
 use crate::{
     Context,
+    command_buffer::StarlightCommandBuffer,
     render::{RenderContext, ViewData},
+    subpasses::wboit,
     vulkano_exts::DISABLED_COLOR_ATTACHMENT,
 };
 #[derive(Debug, BufferContents, Vertex, Clone, Copy)]
@@ -51,9 +53,10 @@ pub struct FullscreenResolve {
     indecies: Subbuffer<[u16]>,
 }
 impl FullscreenResolve {
-    pub fn record(&mut self, ctx: &RenderContext, cmds: &mut RecordingCommandBuffer) {
+    pub fn record(&mut self, ctx: &RenderContext, cmds: &mut StarlightCommandBuffer) {
         unsafe {
-            cmds.bind_vertex_buffers(0, &[self.mesh.as_bytes().clone()])
+            cmds.inner()
+                .bind_vertex_buffers(0, &[self.mesh.as_bytes().clone()])
                 .unwrap()
                 .bind_index_buffer(&vulkano::buffer::IndexBuffer::U16(self.indecies.clone()))
                 .unwrap()

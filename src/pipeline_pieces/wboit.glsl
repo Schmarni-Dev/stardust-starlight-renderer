@@ -20,9 +20,14 @@ layout(scalar, set = 1, binding = 2) writeonly buffer _histogram {
 float optical_depth(float alpha) {
     return -log(max(1.0 - alpha, 1e-6));
 }
+// TODO: provide this ideally from the projection matrix, or something like that
+const float NEAR_CLIP_PLANE = 0.001;
+// TODO: provide this ideally from the projection matrix, or something like that
+const float HISTOGRAM_NEAR_CLIP_PLANE = 0.001;
 // TODO: play around with this to better allocate the depth bins
 float bin_depth(vec4 frag_pos) {
-    return frag_pos.z;
+	float clip_depth = NEAR_CLIP_PLANE / frag_pos.z;
+    return clip_depth;
 }
 
 const float WBOIT_WEIGHT_MULTIPLIER = pow(2, 16);
@@ -30,7 +35,7 @@ const float WBOIT_WEIGHT_MULTIPLIER = pow(2, 16);
 /// builds the next frames histogram and returns the value to be added to the wboit accum buffer
 void wboit(vec4 frag_pos, vec4 color, out vec4 accum, out float revealage) {
     ivec3 size = textureSize(sampler3D(cdf, cdf_sampler), 0);
-    float optical_depth = optical_depth(color.w);
+    float optical_depth = optical_depth(color.a);
     float bin_depth = bin_depth(frag_pos);
 
     uint32_t bin_index = min(uint32_t(bin_depth * float(size.z)), uint32_t(size.z) - 1u);
@@ -40,7 +45,7 @@ void wboit(vec4 frag_pos, vec4 color, out vec4 accum, out float revealage) {
     uint index = (xy.x * size.y + xy.y) * size.z + bin_index;
     atomicAdd(histogram.data[index], uint32_t(optical_depth * WBOIT_WEIGHT_MULTIPLIER));
 
-    float cdf_value = texture(sampler3D(cdf, cdf_sampler), vec3(frag_pos.xy, bin_depth)).r;
+    float cdf_value = texture(sampler3D(cdf, cdf_sampler), vec3(normalized_frag_pos.xy, bin_depth)).r;
     // TODO: make sure this weight is correct
     float weight = exp(-cdf_value);
     accum = color * weight;

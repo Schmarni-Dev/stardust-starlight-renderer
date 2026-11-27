@@ -33,7 +33,7 @@ use vulkano::{
     sync::semaphore::Semaphore,
 };
 use winit::{
-    application::ApplicationHandler, event::WindowEvent, event_loop::EventLoop, window::Window,
+    application::ApplicationHandler, dpi::PhysicalSize, event::WindowEvent, event_loop::EventLoop, window::Window,
 };
 
 #[tokio::main]
@@ -335,6 +335,7 @@ impl ApplicationHandler for App {
         );
         let surface = Surface::from_window(self.ctx.instance.clone(), window.clone()).unwrap();
         let window_size = window.inner_size();
+        let window_size = PhysicalSize::new(1920, 1080);
         info!(?window_size);
 
         let (image_format, _) = self

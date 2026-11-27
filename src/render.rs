@@ -3,14 +3,15 @@ use std::sync::Arc;
 use glam::{Mat4, UVec2, UVec3, Vec2};
 use timeline_syncobj::timeline_syncobj::TimelineSyncObj;
 use tokio::runtime::RuntimeFlavor;
+use tracing::error;
 use vulkano::{
     DeviceAddress,
     buffer::{Buffer, BufferContents, BufferCreateInfo, BufferUsage, Subbuffer},
     command_buffer::{RenderingAttachmentInfo, RenderingInfo, SubpassContents},
-    format::{ClearValue, Format},
+    format::{ClearValue, Format, FormatFeatures},
     image::{
         Image, ImageCreateInfo, ImageLayout, ImageType, ImageUsage, SampleCount,
-        sampler::{Sampler, SamplerAddressMode, SamplerCreateInfo},
+        sampler::{Filter, Sampler, SamplerAddressMode, SamplerCreateInfo},
         view::ImageView,
     },
     memory::allocator::{AllocationCreateInfo, MemoryTypeFilter},
@@ -177,7 +178,7 @@ impl RenderInstance {
             ctx,
             ImageCreateInfo {
                 image_type: ImageType::Dim2d,
-                format: Format::R8_UNORM,
+                format: Format::R16_SFLOAT,
                 extent: [resolution.x, resolution.y, 1],
                 array_layers: resolution.z,
                 samples,
@@ -224,9 +225,20 @@ impl RenderInstance {
         )
         .unwrap();
         let cdf = create_histogram(ImageUsage::STORAGE | ImageUsage::SAMPLED);
+        if !ctx
+            .phys_dev
+            .format_properties(Format::R32_SFLOAT)
+            .unwrap()
+            .optimal_tiling_features
+            .contains(FormatFeatures::SAMPLED_IMAGE_FILTER_LINEAR)
+        {
+            error!("R32_SFLOAT does not support linear sampling");
+        }
         let cdf_sampler = Sampler::new(
             ctx.device.clone(),
             SamplerCreateInfo {
+                mag_filter: Filter::Nearest,
+                min_filter: Filter::Nearest,
                 address_mode: [SamplerAddressMode::ClampToEdge; 3],
                 ..SamplerCreateInfo::simple_repeat_linear()
             },
@@ -449,7 +461,7 @@ impl RenderInstance {
                     ..Default::default()
                 })
                 .unwrap();
-            self.fullscreen_pass.record(&self.render_ctx, cmds.inner());
+            self.fullscreen_pass.record(&self.render_ctx, &mut cmds);
             cmds.inner().end_rendering().unwrap();
             cmds.inner()
                 .pipeline_barrier(&DependencyInfo {
