@@ -40,7 +40,7 @@ void wboit(vec4 frag_pos, vec4 color, out vec4 accum, out float revealage) {
     uint index = (xy.x * size.y + xy.y) * size.z + bin_index;
     atomicAdd(histogram.data[index], uint32_t(optical_depth * WBOIT_WEIGHT_MULTIPLIER));
 
-    float cdf_value = texture(sampler3D(cdf, cdf_sampler), vec3(frag_pos.xy, bin_depth)).r;
+    float cdf_value = texture(sampler3D(cdf, cdf_sampler), vec3(normalized_frag_pos.xy, bin_depth)).r;
     // TODO: make sure this weight is correct
     float weight = exp(-cdf_value);
     accum = color * weight;

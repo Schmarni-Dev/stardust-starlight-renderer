@@ -25,7 +25,7 @@ void main() {
 
     float total = 0.0;
     // TODO: figure out if we want to run this backwards
-    for (int bin = 0; bin < size.z; ++bin) {
+    for (int bin = size.z; bin >= 0; --bin) {
         uint index = (xy.x * size.y + xy.y) * size.z + bin;
         total += float(histogram.data[index]) / WBOIT_WEIGHT_MULTIPLIER;
         imageStore(cdf, ivec3(xy, bin), vec4(total, 0.0, 0.0, 0.0));
