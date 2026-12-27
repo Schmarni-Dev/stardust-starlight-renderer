@@ -31,9 +31,7 @@ void main() {
         total += v;
         // imageStore(cdf, ivec3(xy, bin), vec4(total, 0.0, 0.0, 0.0));
     }
-	float mult = 1/total;
-	if (isnan(mult)) 
-		mult = 0.0;
+    float mult = total > 0.0 ? 1.0 / total : 0.0;
     float v = 0.0;
     // TODO: figure out if we want to run this backwards
     for (int bin = 0; bin < size.z; ++bin) {
