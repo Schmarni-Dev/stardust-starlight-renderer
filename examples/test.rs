@@ -33,7 +33,8 @@ use vulkano::{
     sync::semaphore::Semaphore,
 };
 use winit::{
-    application::ApplicationHandler, dpi::PhysicalSize, event::WindowEvent, event_loop::EventLoop, window::Window,
+    application::ApplicationHandler, dpi::PhysicalSize, event::WindowEvent, event_loop::EventLoop,
+    window::Window,
 };
 
 #[tokio::main]
@@ -177,7 +178,7 @@ async fn main() {
         .alloc(
             &ctx,
             PbrData {
-                color: [0.0, 1.0, 0.0, 0.8].into(),
+                color: premul([0.0, 1.0, 0.0], 0.8),
                 color_image: None,
             },
         )
@@ -187,7 +188,7 @@ async fn main() {
         .alloc(
             &ctx,
             PbrData {
-                color: [1.0, 1.0, 1.0, 0.8].into(),
+                color: premul([1.0, 1.0, 1.0], 0.8),
                 color_image: Some(image2_ref.clone()),
             },
         )
@@ -197,7 +198,7 @@ async fn main() {
         .alloc(
             &ctx,
             PbrData {
-                color: [1.0, 0.0, 0.0, 0.8].into(),
+                color: premul([1.0, 0.0, 0.0], 0.8),
                 color_image: None,
             },
         )
@@ -644,6 +645,10 @@ impl ApplicationHandler for App {
     fn about_to_wait(&mut self, _event_loop: &winit::event_loop::ActiveEventLoop) {
         self.window_data.as_ref().unwrap().window.request_redraw();
     }
+}
+
+fn premul(rgb: [f32; 3], a: f32) -> Vec4 {
+    (Vec3::from(rgb) * a).extend(a)
 }
 
 mod teapot {

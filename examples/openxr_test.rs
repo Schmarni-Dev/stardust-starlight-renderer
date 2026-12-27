@@ -287,7 +287,7 @@ async fn main() {
         .alloc(
             &ctx,
             PbrData {
-                color: [0.0, 1.0, 0.0, 0.5].into(),
+                color: premul([0.0, 1.0, 0.0], 0.5),
                 color_image: None,
             },
         )
@@ -297,7 +297,7 @@ async fn main() {
         .alloc(
             &ctx,
             PbrData {
-                color: [1.0, 1.0, 1.0, 0.5].into(),
+                color: premul([1.0, 1.0, 1.0], 0.5),
                 color_image: Some(image2_ref.clone()),
             },
         )
@@ -307,7 +307,7 @@ async fn main() {
         .alloc(
             &ctx,
             PbrData {
-                color: [1.0, 0.0, 0.0, 0.5].into(),
+                color: premul([1.0, 0.0, 0.0], 0.5),
                 color_image: None,
             },
         )
@@ -759,6 +759,10 @@ pub fn calculate_projection(near_z: f32, fov: Fovf) -> Mat4 {
     }
 
     Mat4::from_cols_array(&cols)
+}
+
+fn premul(rgb: [f32; 3], a: f32) -> Vec4 {
+    (Vec3::from(rgb) * a).extend(a)
 }
 
 mod teapot {

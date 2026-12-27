@@ -23,6 +23,7 @@ struct PbrBufferData {
 }
 #[derive(Debug)]
 pub struct PbrData {
+    /// premultiplied linear RGBA
     pub color: Vec4,
     pub color_image: Option<Arc<dyn ImageReadOp>>,
 }
