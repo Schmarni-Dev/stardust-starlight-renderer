@@ -22,12 +22,16 @@ float optical_depth(float alpha) {
 }
 // TODO: provide this ideally from the projection matrix, or something like that
 const float NEAR_CLIP_PLANE = 0.001;
-// TODO: provide this ideally from the projection matrix, or something like that
-const float HISTOGRAM_NEAR_CLIP_PLANE = 0.001;
+// TODO: provide this ideally from the projection matrix, or config option
+const float HISTOGRAM_NEAR_CLIP_PLANE = 0.1;
+// TODO: provide this ideally from a config option
+const float HISTOGRAM_FAR_CLIP_PLANE = 100.0;
 // TODO: play around with this to better allocate the depth bins
-float bin_depth(vec4 frag_pos) {
-	float clip_depth = NEAR_CLIP_PLANE / frag_pos.z;
-    return clip_depth;
+float bin_depth(vec4 frag_pos, uint32_t bins) {
+    float clip_depth = NEAR_CLIP_PLANE / frag_pos.z;
+    float t = log(clip_depth / HISTOGRAM_NEAR_CLIP_PLANE)
+            / log(HISTOGRAM_FAR_CLIP_PLANE / HISTOGRAM_NEAR_CLIP_PLANE);
+    return 1.0 - clamp(t, 0.0, 1.0);
 }
 
 const float WBOIT_WEIGHT_MULTIPLIER = pow(2, 16);
@@ -36,7 +40,7 @@ const float WBOIT_WEIGHT_MULTIPLIER = pow(2, 16);
 void wboit(vec4 frag_pos, vec4 color, out vec4 accum, out float revealage) {
     ivec3 size = textureSize(sampler3D(cdf, cdf_sampler), 0);
     float optical_depth = optical_depth(color.a);
-    float bin_depth = bin_depth(frag_pos);
+    float bin_depth = bin_depth(frag_pos, size.z);
 
     uint32_t bin_index = min(uint32_t(bin_depth * float(size.z)), uint32_t(size.z) - 1u);
     vec2 normalized_frag_pos = frag_pos.xy / vec2(pc.resolution);
