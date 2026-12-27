@@ -29,13 +29,13 @@ void main() {
         uint index = (xy.x * size.y + xy.y) * size.z + bin;
 		float v = float(histogram.data[index]) / WBOIT_WEIGHT_MULTIPLIER;
         total += v;
-        imageStore(cdf, ivec3(xy, bin), vec4(total, 0.0, 0.0, 0.0));
+        // imageStore(cdf, ivec3(xy, bin), vec4(total, 0.0, 0.0, 0.0));
     }
-    // float v = 0.0;
-    // // TODO: figure out if we want to run this backwards
-    // for (int bin = 0; bin < size.z; ++bin) {
-    //     uint index = (xy.x * size.y + xy.y) * size.z + bin;
-    //     v += histogram.data[index];
-    //     imageStore(cdf, ivec3(xy, bin), vec4(v / total, 0.0, 0.0, 0.0));
-    // }
+    float v = 0.0;
+    // TODO: figure out if we want to run this backwards
+    for (int bin = size.z; bin >= 0; --bin) {
+        uint index = (xy.x * size.y + xy.y) * size.z + bin;
+        v += float(histogram.data[index]) / WBOIT_WEIGHT_MULTIPLIER;
+        imageStore(cdf, ivec3(xy, bin), vec4(v / total, 0.0, 0.0, 0.0));
+    }
 }

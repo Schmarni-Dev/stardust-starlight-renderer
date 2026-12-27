@@ -237,8 +237,8 @@ impl RenderInstance {
         let cdf_sampler = Sampler::new(
             ctx.device.clone(),
             SamplerCreateInfo {
-                mag_filter: Filter::Nearest,
-                min_filter: Filter::Nearest,
+                mag_filter: Filter::Linear,
+                min_filter: Filter::Linear,
                 address_mode: [SamplerAddressMode::ClampToEdge; 3],
                 ..SamplerCreateInfo::simple_repeat_linear()
             },

@@ -3,7 +3,6 @@ use std::{collections::HashSet, sync::Arc};
 use glam::{Vec2, vec2};
 use vulkano::{
     buffer::{Buffer, BufferContents, BufferCreateInfo, BufferUsage, Subbuffer},
-    command_buffer::RecordingCommandBuffer,
     descriptor_set::{
         DescriptorImageViewInfo, WriteDescriptorSet, layout::DescriptorSetLayoutCreateFlags,
     },
@@ -17,8 +16,7 @@ use vulkano::{
         graphics::{
             GraphicsPipelineCreateInfo,
             color_blend::{
-                AttachmentBlend, BlendFactor, BlendOp, ColorBlendAttachmentState, ColorBlendState,
-                ColorBlendStateFlags, ColorComponents,
+                ColorBlendAttachmentState, ColorBlendState, ColorBlendStateFlags, ColorComponents,
             },
             depth_stencil::DepthStencilState,
             input_assembly::InputAssemblyState,
@@ -36,7 +34,6 @@ use crate::{
     Context,
     command_buffer::StarlightCommandBuffer,
     render::{RenderContext, ViewData},
-    subpasses::wboit,
     vulkano_exts::DISABLED_COLOR_ATTACHMENT,
 };
 #[derive(Debug, BufferContents, Vertex, Clone, Copy)]
@@ -86,13 +83,6 @@ impl FullscreenResolve {
                                 image_layout: ImageLayout::General,
                             },
                         ),
-                        // WriteDescriptorSet::image_view_with_layout(
-                        //     4,
-                        //     DescriptorImageViewInfo {
-                        //         image_view: ctx.depth.image_view(),
-                        //         image_layout: ImageLayout::General,
-                        //     },
-                        // ),
                     ],
                 )
                 .unwrap()
