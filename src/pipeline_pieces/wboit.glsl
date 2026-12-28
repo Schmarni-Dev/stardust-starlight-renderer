@@ -31,7 +31,7 @@ float bin_depth(vec4 frag_pos, uint32_t bins) {
     float clip_depth = NEAR_CLIP_PLANE / frag_pos.z;
     float t = log(clip_depth / HISTOGRAM_NEAR_CLIP_PLANE)
             / log(HISTOGRAM_FAR_CLIP_PLANE / HISTOGRAM_NEAR_CLIP_PLANE);
-    return 1.0 - clamp(t, 0.0, 1.0);
+    return  clamp(t, 0.0, 1.0);
 }
 
 const float WBOIT_WEIGHT_MULTIPLIER = pow(2, 16);
@@ -47,7 +47,7 @@ void wboit(vec4 frag_pos, vec4 color, out vec4 accum, out float revealage) {
     uvec2 xy = min(uvec2(normalized_frag_pos * vec2(size.xy)), uvec2(size.xy) - 1u);
     // TODO: maybe average across multiple bins?
 	uint index = (bin_index * size.y + xy.y) * size.x + xy.x;
-    // atomicAdd(histogram.data[index], uint32_t(optical_depth * WBOIT_WEIGHT_MULTIPLIER));
+    atomicAdd(histogram.data[index], uint32_t(optical_depth * WBOIT_WEIGHT_MULTIPLIER));
 
     float cdf_value = texture(sampler3D(cdf, cdf_sampler), vec3(normalized_frag_pos.xy, bin_depth)).r;
     // TODO: make sure this weight is correct

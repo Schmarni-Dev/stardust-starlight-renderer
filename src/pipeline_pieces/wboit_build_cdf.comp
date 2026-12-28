@@ -5,7 +5,7 @@
 #extension GL_EXT_shader_explicit_arithmetic_types_int8 : enable
 #extension GL_EXT_shader_explicit_arithmetic_types_int64 : enable
 #extension GL_EXT_shader_explicit_arithmetic_types_int32 : enable
-#extension GL_EXT_nonuniform_qualifier : enable
+#extension GL_EXT_control_flow_attributes : enable
 #extension GL_GOOGLE_include_directive : enable
 
 layout(scalar, set = 0, binding = 0) readonly buffer _histogram {
@@ -25,21 +25,13 @@ void main() {
     ivec2 xy = ivec2(gl_GlobalInvocationID.xy);
     if (any(greaterThanEqual(xy, size.xy))) return;
 
-    float vals[BINS];
     float total = 0.0;
     // TODO: figure out if we want to run this backwards
+	[[unroll]]
     for (int bin = 0; bin < BINS; ++bin) {
-        uint index = (bin * size.y + xy.y) * BINS + xy.x;
-		float v = float(histogram.data[index]) / WBOIT_WEIGHT_MULTIPLIER;
-        vals[bin] = v;
+        uint index = (bin * size.y + xy.y) * size.x + xy.x;
+        float v = float(histogram.data[index]) / WBOIT_WEIGHT_MULTIPLIER;
         total += v;
-        // imageStore(cdf, ivec3(xy, bin), vec4(total, 0.0, 0.0, 0.0));
-    }
-    float mult = total > 0.0 ? 1.0 / total : 0.0;
-    float v = 0.0;
-    // TODO: figure out if we want to run this backwards
-    for (int bin = 0; bin < BINS; ++bin) {
-        v += vals[bin];
-        imageStore(cdf, ivec3(xy, bin), vec4(v * mult, 0.0, 0.0, 0.0));
+        imageStore(cdf, ivec3(xy, bin), vec4(total, 0.0, 0.0, 0.0));
     }
 }

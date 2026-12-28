@@ -182,7 +182,7 @@ async fn main() {
         .alloc(
             &ctx,
             PbrData {
-                color: premul([0.0, 1.0, 0.0], 0.8),
+                color: premul([0.0, 1.0, 0.0], 0.5),
                 color_image: None,
             },
         )
@@ -192,7 +192,7 @@ async fn main() {
         .alloc(
             &ctx,
             PbrData {
-                color: premul([1.0, 1.0, 1.0], 0.8),
+                color: premul([1.0, 1.0, 1.0], 0.5),
                 color_image: Some(image2_ref.clone()),
             },
         )
@@ -202,7 +202,7 @@ async fn main() {
         .alloc(
             &ctx,
             PbrData {
-                color: premul([1.0, 0.0, 0.0], 0.8),
+                color: premul([1.0, 0.0, 0.0], 0.5),
                 color_image: None,
             },
         )
