@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{collections::HashMap, sync::Arc};
 
 use vulkano::{
     descriptor_set::{
@@ -14,7 +14,7 @@ use vulkano::{
         PipelineShaderStageCreateInfo, compute::ComputePipelineCreateInfo,
         layout::PipelineDescriptorSetLayoutCreateInfo,
     },
-    shader::ShaderStages,
+    shader::{ShaderStages, SpecializationConstant},
     sync::{
         AccessFlags, BufferMemoryBarrier, DependencyFlags, DependencyInfo, ImageMemoryBarrier,
         PipelineStages,
@@ -27,8 +27,13 @@ pub struct WboitCdfBuildCompute {
     pipeline: Arc<ComputePipeline>,
 }
 impl WboitCdfBuildCompute {
-    pub fn new(ctx: &Context) -> Self {
+    pub fn new(ctx: &Context, bin_count: u32) -> Self {
+        // vulkano expects a custom hasher, so we can't use new()
+        let mut consts = HashMap::default();
+        consts.insert(0u32, SpecializationConstant::U32(bin_count));
         let shader = compute::load(ctx.device.clone())
+            .unwrap()
+            .specialize(consts)
             .unwrap()
             .entry_point("main")
             .unwrap();
@@ -95,7 +100,7 @@ impl WboitCdfBuildCompute {
                     ],
                 )
                 .unwrap()
-                .dispatch([size_x.div_ceil(8), size_y.div_ceil(8), 1])
+                .dispatch([size_x.div_ceil(32), size_y.div_ceil(2), 1])
                 .unwrap()
                 .pipeline_barrier(&DependencyInfo {
                     dependency_flags: DependencyFlags::BY_REGION,

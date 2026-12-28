@@ -33,7 +33,11 @@ use vulkano::{
     sync::semaphore::Semaphore,
 };
 use winit::{
-    application::ApplicationHandler, dpi::PhysicalSize, event::WindowEvent, event_loop::EventLoop,
+    application::ApplicationHandler,
+    dpi::{PhysicalSize, Size},
+    event::WindowEvent,
+    event_loop::EventLoop,
+    keyboard::{KeyCode, PhysicalKey},
     window::Window,
 };
 
@@ -422,9 +426,23 @@ impl ApplicationHandler for App {
             WindowEvent::Destroyed => event_loop.exit(),
             WindowEvent::KeyboardInput {
                 device_id: _,
-                event: _,
+                event,
                 is_synthetic: _,
-            } => {}
+            } => {
+                if event.physical_key == PhysicalKey::Code(KeyCode::F2)
+                    && event.state.is_pressed()
+                    && !event.repeat
+                {
+                    if let Some(d) = &self.window_data {
+                        d.window.request_inner_size(PhysicalSize {
+                            width: 2160 * 2,
+                            height: 2160,
+                        });
+                    }
+                    // set to steam frame res, actually worse since in xr the views share a histogram
+                    // self.recreate_swapchain = Some(uvec2(2160 * 2, 2160));
+                }
+            }
             WindowEvent::CursorMoved {
                 device_id: _,
                 position: _,

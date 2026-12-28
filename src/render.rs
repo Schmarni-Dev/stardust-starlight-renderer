@@ -265,7 +265,7 @@ impl RenderInstance {
         for i in 0..views.len() {
             multiview_mask |= 1 << i;
         }
-        let wboit_compute = WboitCdfBuildCompute::new(ctx);
+        let wboit_compute = WboitCdfBuildCompute::new(ctx, wboit_depth_bins);
         Self {
             resolution,
             views: views_buffer,
