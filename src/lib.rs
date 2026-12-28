@@ -146,13 +146,11 @@ impl Context {
             khr_dynamic_rendering_local_read: true,
             // TODO: add vulkano bindings for global priority, ideally upstream
             // khr_global_priority: true,
-            ext_ycbcr_image_arrays: true,
             khr_external_memory: true,
             khr_external_memory_fd: true,
             khr_external_semaphore: true,
             khr_external_semaphore_fd: true,
             khr_push_descriptor: true,
-            ext_shader_atomic_float: true,
             // ext_rgba10x6_formats: true,
             ..Default::default()
         } | additional_device_exts;
@@ -163,12 +161,11 @@ impl Context {
             multi_draw_indirect: true,
             draw_indirect_count: true,
             descriptor_indexing: true,
+            // TODO: are we actually using this?
             runtime_descriptor_array: true,
             descriptor_binding_partially_bound: true,
             descriptor_binding_sampled_image_update_after_bind: true,
             shader_sampled_image_array_non_uniform_indexing: true,
-            shader_input_attachment_array_dynamic_indexing: true,
-            shader_input_attachment_array_non_uniform_indexing: true,
             // TODO: this is needed for this format to be usable at all, as we do ycbcr in shader,
             // technically optional, but modifies format support
             // format_rgba10x6_without_y_cb_cr_sampler: true,
@@ -179,12 +176,10 @@ impl Context {
             synchronization2: true,
             buffer_device_address: true,
             multiview: true,
-            // sampler_ycbcr_conversion: true,
-            // ycbcr_image_arrays: true,
             scalar_block_layout: true,
+            // TODO: do we use this?
             shader_int64: true,
             shader_int8: true,
-            shader_draw_parameters: true,
             storage_buffer8_bit_access: true,
             fragment_stores_and_atomics: true,
             independent_blend: true,
