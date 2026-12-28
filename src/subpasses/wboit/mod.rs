@@ -100,7 +100,7 @@ impl WboitCdfBuildCompute {
                     ],
                 )
                 .unwrap()
-                .dispatch([size_x.div_ceil(32), size_y.div_ceil(2), 1])
+                .dispatch([size_x.div_ceil(8), size_y.div_ceil(8), 1])
                 .unwrap()
                 .pipeline_barrier(&DependencyInfo {
                     dependency_flags: DependencyFlags::BY_REGION,
