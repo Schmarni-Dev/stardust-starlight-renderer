@@ -72,5 +72,7 @@ layout(push_constant) uniform _pc {
     CamBuf cam_ptr;
     MetadataBuf metadata_ptr;
 	u32vec2 resolution;
+	float res_to_histogram_scale;
+	uint32_t _pad;
 } pc;
 #endif

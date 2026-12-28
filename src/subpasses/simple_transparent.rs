@@ -58,6 +58,8 @@ impl SubPass<PbrMaterial> for SimpleTransparent {
         tokio::runtime::Handle::current().block_on(data.bind_buffers(cmds));
         let metadata_ptr = data.metadata_bda(cmds);
         let res = ctx.wboit_accum.image().extent();
+        let cdf_res = ctx.wboit.cdf.extent();
+        let res_to_histogram_scale = (cdf_res[0] * cdf_res[1]) as f32 / (res[0] * res[1]) as f32;
         wboit::push_descriptors(cmds, ctx, &self.pipeline_layout);
         unsafe {
             cmds.inner()
@@ -68,6 +70,8 @@ impl SubPass<PbrMaterial> for SimpleTransparent {
                         cam_ptr: ctx.views_bda,
                         metadata_ptr,
                         resolution: [res[0], res[1]],
+                        res_to_histogram_scale,
+                        _pad: 0,
                     },
                 )
                 .unwrap();

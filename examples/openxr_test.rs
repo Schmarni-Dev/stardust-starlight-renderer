@@ -420,7 +420,7 @@ async fn main() {
         // not sure if msaa works yet
         SampleCount::Sample1,
         32,
-        HistogramSize::Scaled(Vec2::ONE),
+        HistogramSize::Scaled(Vec2::splat(0.25)),
     );
     let image_array_layers = views
         .len()
