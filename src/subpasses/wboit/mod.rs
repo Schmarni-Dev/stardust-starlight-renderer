@@ -1,6 +1,7 @@
 use std::{collections::HashMap, sync::Arc};
 
 use vulkano::{
+    command_buffer::ClearColorImageInfo,
     descriptor_set::{
         WriteDescriptorSet,
         layout::{
@@ -15,10 +16,7 @@ use vulkano::{
         layout::PipelineDescriptorSetLayoutCreateInfo,
     },
     shader::{ShaderStages, SpecializationConstant},
-    sync::{
-        AccessFlags, BufferMemoryBarrier, DependencyFlags, DependencyInfo, ImageMemoryBarrier,
-        PipelineStages,
-    },
+    sync::{AccessFlags, DependencyFlags, DependencyInfo, ImageMemoryBarrier, PipelineStages},
 };
 
 use crate::{Context, command_buffer::StarlightCommandBuffer, render::RenderContext};
@@ -60,27 +58,28 @@ impl WboitCdfBuildCompute {
             cmds.inner()
                 .pipeline_barrier(&DependencyInfo {
                     dependency_flags: DependencyFlags::BY_REGION,
-                    buffer_memory_barriers: [BufferMemoryBarrier {
-                        src_stages: PipelineStages::FRAGMENT_SHADER,
-                        src_access: AccessFlags::SHADER_STORAGE_WRITE,
-                        dst_stages: PipelineStages::COMPUTE_SHADER,
-                        dst_access: AccessFlags::SHADER_STORAGE_READ,
-                        range: ctx.wboit.histogram.offset()
-                            ..(ctx.wboit.histogram.offset() + ctx.wboit.histogram.size()),
-                        ..BufferMemoryBarrier::buffer(ctx.wboit.histogram.buffer().clone())
-                    }]
-                    .into_iter()
-                    .collect(),
-                    image_memory_barriers: [ImageMemoryBarrier {
-                        src_stages: PipelineStages::FRAGMENT_SHADER,
-                        src_access: AccessFlags::SHADER_SAMPLED_READ,
-                        dst_stages: PipelineStages::COMPUTE_SHADER,
-                        dst_access: AccessFlags::SHADER_STORAGE_WRITE,
-                        old_layout: ImageLayout::ShaderReadOnlyOptimal,
-                        new_layout: ImageLayout::General,
-                        subresource_range: ctx.wboit.cdf.subresource_range(),
-                        ..ImageMemoryBarrier::image(ctx.wboit.cdf.clone())
-                    }]
+                    image_memory_barriers: [
+                        ImageMemoryBarrier {
+                            src_stages: PipelineStages::FRAGMENT_SHADER,
+                            src_access: AccessFlags::SHADER_SAMPLED_READ,
+                            dst_stages: PipelineStages::COMPUTE_SHADER,
+                            dst_access: AccessFlags::SHADER_STORAGE_WRITE,
+                            old_layout: ImageLayout::ShaderReadOnlyOptimal,
+                            new_layout: ImageLayout::General,
+                            subresource_range: ctx.wboit.cdf.subresource_range(),
+                            ..ImageMemoryBarrier::image(ctx.wboit.cdf.clone())
+                        },
+                        ImageMemoryBarrier {
+                            src_stages: PipelineStages::FRAGMENT_SHADER,
+                            src_access: AccessFlags::SHADER_STORAGE_WRITE,
+                            dst_stages: PipelineStages::COMPUTE_SHADER,
+                            dst_access: AccessFlags::SHADER_STORAGE_READ,
+                            old_layout: ImageLayout::General,
+                            new_layout: ImageLayout::General,
+                            subresource_range: ctx.wboit.histogram.subresource_range(),
+                            ..ImageMemoryBarrier::image(ctx.wboit.histogram.clone())
+                        },
+                    ]
                     .into_iter()
                     .collect(),
                     ..Default::default()
@@ -95,7 +94,7 @@ impl WboitCdfBuildCompute {
                     self.pipeline.layout(),
                     0,
                     &[
-                        WriteDescriptorSet::buffer(0, ctx.wboit.histogram.clone()),
+                        WriteDescriptorSet::image_view(0, ctx.wboit.histogram_view.clone()),
                         WriteDescriptorSet::image_view(1, ctx.wboit.cdf_view.clone()),
                     ],
                 )
@@ -104,44 +103,49 @@ impl WboitCdfBuildCompute {
                 .unwrap()
                 .pipeline_barrier(&DependencyInfo {
                     dependency_flags: DependencyFlags::BY_REGION,
-                    buffer_memory_barriers: [BufferMemoryBarrier {
-                        src_stages: PipelineStages::COMPUTE_SHADER,
-                        src_access: AccessFlags::SHADER_STORAGE_READ,
-                        dst_stages: PipelineStages::CLEAR,
-                        dst_access: AccessFlags::TRANSFER_WRITE,
-                        range: ctx.wboit.histogram.offset()
-                            ..(ctx.wboit.histogram.offset() + ctx.wboit.histogram.size()),
-                        ..BufferMemoryBarrier::buffer(ctx.wboit.histogram.buffer().clone())
-                    }]
-                    .into_iter()
-                    .collect(),
-                    image_memory_barriers: [ImageMemoryBarrier {
-                        src_stages: PipelineStages::COMPUTE_SHADER,
-                        src_access: AccessFlags::SHADER_STORAGE_WRITE,
-                        dst_stages: PipelineStages::FRAGMENT_SHADER,
-                        dst_access: AccessFlags::SHADER_SAMPLED_READ,
-                        old_layout: ImageLayout::General,
-                        new_layout: ImageLayout::ShaderReadOnlyOptimal,
-                        subresource_range: ctx.wboit.cdf.subresource_range(),
-                        ..ImageMemoryBarrier::image(ctx.wboit.cdf.clone())
-                    }]
+                    image_memory_barriers: [
+                        ImageMemoryBarrier {
+                            src_stages: PipelineStages::COMPUTE_SHADER,
+                            src_access: AccessFlags::SHADER_STORAGE_WRITE,
+                            dst_stages: PipelineStages::FRAGMENT_SHADER,
+                            dst_access: AccessFlags::SHADER_SAMPLED_READ,
+                            old_layout: ImageLayout::General,
+                            new_layout: ImageLayout::ShaderReadOnlyOptimal,
+                            subresource_range: ctx.wboit.cdf.subresource_range(),
+                            ..ImageMemoryBarrier::image(ctx.wboit.cdf.clone())
+                        },
+                        ImageMemoryBarrier {
+                            src_stages: PipelineStages::COMPUTE_SHADER,
+                            src_access: AccessFlags::SHADER_STORAGE_READ,
+                            dst_stages: PipelineStages::CLEAR,
+                            dst_access: AccessFlags::TRANSFER_WRITE,
+                            old_layout: ImageLayout::General,
+                            new_layout: ImageLayout::TransferDstOptimal,
+                            subresource_range: ctx.wboit.histogram.subresource_range(),
+                            ..ImageMemoryBarrier::image(ctx.wboit.histogram.clone())
+                        },
+                    ]
                     .into_iter()
                     .collect(),
                     ..Default::default()
                 })
                 .unwrap()
-                .fill_buffer(ctx.wboit.histogram.reinterpret_ref(), 0f32.to_bits())
+                .clear_color_image(&ClearColorImageInfo {
+                    clear_value: vulkano::format::ClearColorValue::Uint([0; 4]),
+                    ..ClearColorImageInfo::image(ctx.wboit.histogram.clone())
+                })
                 .unwrap()
                 .pipeline_barrier(&DependencyInfo {
                     dependency_flags: DependencyFlags::BY_REGION,
-                    buffer_memory_barriers: [BufferMemoryBarrier {
+                    image_memory_barriers: [ImageMemoryBarrier {
                         src_stages: PipelineStages::CLEAR,
                         src_access: AccessFlags::TRANSFER_WRITE,
                         dst_stages: PipelineStages::FRAGMENT_SHADER,
                         dst_access: AccessFlags::SHADER_STORAGE_WRITE,
-                        range: ctx.wboit.histogram.offset()
-                            ..(ctx.wboit.histogram.offset() + ctx.wboit.histogram.size()),
-                        ..BufferMemoryBarrier::buffer(ctx.wboit.histogram.buffer().clone())
+                        old_layout: ImageLayout::TransferDstOptimal,
+                        new_layout: ImageLayout::General,
+                        subresource_range: ctx.wboit.histogram.subresource_range(),
+                        ..ImageMemoryBarrier::image(ctx.wboit.histogram.clone())
                     }]
                     .into_iter()
                     .collect(),
@@ -176,7 +180,7 @@ pub fn push_descriptors(
                 &[
                     WriteDescriptorSet::sampler(0, ctx.wboit.cdf_sampler.clone()),
                     WriteDescriptorSet::image_view(1, ctx.wboit.cdf_view.clone()),
-                    WriteDescriptorSet::buffer(2, ctx.wboit.histogram.clone()),
+                    WriteDescriptorSet::image_view(2, ctx.wboit.histogram_view.clone()),
                 ],
             )
             .unwrap();
@@ -206,7 +210,7 @@ pub fn get_descriptor_set_layout_info(stages: ShaderStages) -> DescriptorSetLayo
                 2,
                 DescriptorSetLayoutBinding {
                     stages,
-                    ..DescriptorSetLayoutBinding::descriptor_type(DescriptorType::StorageBuffer)
+                    ..DescriptorSetLayoutBinding::descriptor_type(DescriptorType::StorageImage)
                 },
             ),
         ]

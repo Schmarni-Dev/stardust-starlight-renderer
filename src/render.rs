@@ -51,7 +51,8 @@ pub struct RenderContext {
 }
 pub struct WboitContext {
     /// histogram data populated in the wboit accum step
-    pub histogram: Subbuffer<[u32]>,
+    pub histogram: Arc<Image>,
+    pub histogram_view: Arc<ImageView>,
     pub cdf_sampler: Arc<Sampler>,
     /// 3D image sampled in the wboit accum step
     /// updated at the end of the render
@@ -197,28 +198,29 @@ impl RenderInstance {
             ),
             HistogramSize::Absoulte(res) => *res,
         };
-        let histogram = Buffer::new_slice(
-            ctx.alloc.clone(),
-            BufferCreateInfo {
-                usage: BufferUsage::STORAGE_BUFFER | BufferUsage::TRANSFER_DST,
-                ..Default::default()
-            },
-            Default::default(),
-            dbg!((histogram_res.x * histogram_res.y * wboit_depth_bins) as u64),
+        let create_histogram = |usage: ImageUsage, format: Format| {
+            Image::new(
+                ctx.alloc.clone(),
+                ImageCreateInfo {
+                    image_type: ImageType::Dim3d,
+                    format,
+                    extent: [histogram_res.x, histogram_res.y, wboit_depth_bins],
+                    // array_layers: views_buffer.len() as u32,
+                    samples,
+                    usage,
+                    ..Default::default()
+                },
+                Default::default(),
+            )
+        };
+        let histogram = create_histogram(
+            ImageUsage::STORAGE | ImageUsage::TRANSFER_DST,
+            Format::R32_UINT,
         )
         .unwrap();
-        let cdf = Image::new(
-            ctx.alloc.clone(),
-            ImageCreateInfo {
-                image_type: ImageType::Dim3d,
-                format: Format::R32_SFLOAT,
-                extent: [histogram_res.x, histogram_res.y, wboit_depth_bins],
-                // array_layers: views_buffer.len() as u32,
-                samples,
-                usage: ImageUsage::STORAGE | ImageUsage::SAMPLED,
-                ..Default::default()
-            },
-            Default::default(),
+        let cdf = create_histogram(
+            ImageUsage::STORAGE | ImageUsage::SAMPLED,
+            Format::R32_SFLOAT,
         )
         .unwrap();
         if !ctx
@@ -242,6 +244,7 @@ impl RenderInstance {
         .unwrap();
         let timeline = TimelineSyncObj::new(&ctx.drm_render_node).unwrap();
         unsafe { timeline.signal(10).unwrap() };
+        let histogram_view = ImageView::new_default(histogram.clone()).unwrap();
         let cdf_view = ImageView::new_default(cdf.clone()).unwrap();
         let render_ctx = RenderContext {
             opaque,
@@ -250,6 +253,7 @@ impl RenderInstance {
             wboit_revealage: revealage,
             wboit: Arc::new(WboitContext {
                 histogram,
+                histogram_view,
                 cdf_sampler,
                 cdf,
                 cdf_view,
@@ -319,14 +323,24 @@ impl RenderInstance {
                 cmds.inner()
                     .pipeline_barrier(&DependencyInfo {
                         dependency_flags: DependencyFlags::BY_REGION,
-                        image_memory_barriers: [ImageMemoryBarrier {
-                            dst_stages: PipelineStages::FRAGMENT_SHADER,
-                            dst_access: AccessFlags::SHADER_SAMPLED_READ,
-                            old_layout: ImageLayout::Undefined,
-                            new_layout: ImageLayout::ShaderReadOnlyOptimal,
-                            subresource_range: wboit.cdf.subresource_range(),
-                            ..ImageMemoryBarrier::image(wboit.cdf.clone())
-                        }]
+                        image_memory_barriers: [
+                            ImageMemoryBarrier {
+                                dst_stages: PipelineStages::FRAGMENT_SHADER,
+                                dst_access: AccessFlags::SHADER_SAMPLED_READ,
+                                old_layout: ImageLayout::Undefined,
+                                new_layout: ImageLayout::ShaderReadOnlyOptimal,
+                                subresource_range: wboit.cdf.subresource_range(),
+                                ..ImageMemoryBarrier::image(wboit.cdf.clone())
+                            },
+                            ImageMemoryBarrier {
+                                dst_stages: PipelineStages::FRAGMENT_SHADER,
+                                dst_access: AccessFlags::SHADER_STORAGE_WRITE,
+                                old_layout: ImageLayout::Undefined,
+                                new_layout: ImageLayout::General,
+                                subresource_range: wboit.histogram.subresource_range(),
+                                ..ImageMemoryBarrier::image(wboit.histogram.clone())
+                            },
+                        ]
                         .into_iter()
                         .collect(),
                         ..Default::default()

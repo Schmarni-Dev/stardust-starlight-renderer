@@ -12,10 +12,7 @@
 layout(set = 1, binding = 0) uniform sampler cdf_sampler;
 layout(set = 1, binding = 1) uniform texture3D cdf;
 // TODO: should these be per view?
-layout(scalar, set = 1, binding = 2) writeonly buffer _histogram {
-    // TODO: does this need to be upgraded to a u64?
-    uint32_t data[];
-} histogram;
+layout(set = 1, binding = 2, r32ui) uniform uimage3D histogram;
 
 float optical_depth(float alpha) {
     return -log(max(1.0 - alpha, 1e-6));
@@ -36,9 +33,6 @@ float bin_depth(vec4 frag_pos, uint32_t bins) {
 
 const float WBOIT_WEIGHT_MULTIPLIER = pow(2, 16);
 
-uint calc_histogram_buffer_index(uvec3 pos, uvec3 histogram_size) {
-    return (pos.z * histogram_size.y + pos.y) * histogram_size.x + pos.x;
-}
 /// builds the next frames histogram and returns the value to be added to the wboit accum buffer
 void wboit(vec4 frag_pos, vec4 color, out vec4 accum, out float revealage) {
     ivec3 size = textureSize(sampler3D(cdf, cdf_sampler), 0);
@@ -55,10 +49,8 @@ void wboit(vec4 frag_pos, vec4 color, out vec4 accum, out float revealage) {
     vec2 normalized_frag_pos = frag_pos.xy / vec2(pc.resolution);
     uvec2 xy = min(uvec2(normalized_frag_pos * vec2(size.xy)), uvec2(size.xy) - 1u);
 
-    uint low_index = calc_histogram_buffer_index(uvec3(xy, low_bin_index), size);
-    uint high_index = calc_histogram_buffer_index(uvec3(xy, high_bin_index), size);
-    atomicAdd(histogram.data[high_index], uint32_t(optical_depth * pc.res_to_histogram_scale * WBOIT_WEIGHT_MULTIPLIER * high_bin_fraction));
-    atomicAdd(histogram.data[low_index], uint32_t(optical_depth * pc.res_to_histogram_scale * WBOIT_WEIGHT_MULTIPLIER * (1.0 - high_bin_fraction)));
+    imageAtomicAdd(histogram, ivec3(xy, high_bin_index), uint32_t(optical_depth * pc.res_to_histogram_scale * WBOIT_WEIGHT_MULTIPLIER * high_bin_fraction));
+    imageAtomicAdd(histogram, ivec3(xy, low_bin_index), uint32_t(optical_depth * pc.res_to_histogram_scale * WBOIT_WEIGHT_MULTIPLIER * (1.0 - high_bin_fraction)));
 
     float cdf_value = texture(sampler3D(cdf, cdf_sampler), vec3(normalized_frag_pos.xy, (bin_depth - (0.5 / float(size.z))))).r;
     // TODO: make sure this weight is correct

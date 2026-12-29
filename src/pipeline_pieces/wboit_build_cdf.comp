@@ -8,11 +8,8 @@
 #extension GL_EXT_control_flow_attributes : enable
 #extension GL_GOOGLE_include_directive : enable
 
-layout(scalar, set = 0, binding = 0) restrict readonly buffer _histogram {
-    // TODO: does this need to be upgraded to a u64?
-    uint32_t data[];
-} histogram;
-layout(set = 0, binding = 1, r32f) uniform restrict writeonly image3D cdf;
+layout(set = 0, binding = 0, r32ui) uniform restrict readonly uimage3D histogram;
+layout(set = 0, binding = 1, r32f) uniform restrict image3D cdf;
 
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
 
@@ -27,10 +24,9 @@ void main() {
 
     float total = 0.0;
     // TODO: figure out if we want to run this backwards
-	[[unroll]]
+    // [[unroll]]
     for (int bin = 0; bin < BINS; ++bin) {
-        uint index = (bin * size.y + xy.y) * size.x + xy.x;
-        float v = float(histogram.data[index]) / WBOIT_WEIGHT_MULTIPLIER;
+        float v = float(imageLoad(histogram, ivec3(xy, bin))) / WBOIT_WEIGHT_MULTIPLIER;
         total += v;
         imageStore(cdf, ivec3(xy, bin), vec4(total, 0.0, 0.0, 0.0));
     }
